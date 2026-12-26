@@ -960,6 +960,29 @@ def test_show_envvar_empty(runner, envvar, auto_envvar_prefix, expected):
     assert expected in result.output
 
 
+def test_show_envvar_auto_prefix_error(runner):
+    @click.command(context_settings={"auto_envvar_prefix": "MYAPP"})
+    @click.option("--port", required=True, show_envvar=True)
+    def cmd(port):
+        pass
+
+    result = runner.invoke(cmd, [])
+    assert result.exit_code == 2
+    assert "Missing option '--port' (env var: 'MYAPP_PORT')" in result.output
+
+    @click.command(context_settings={"auto_envvar_prefix": "MYAPP"})
+    @click.option(
+        "--port", required=True, show_envvar=True, allow_from_autoenv=False
+    )
+    def cmd_no_autoenv(port):
+        pass
+
+    result = runner.invoke(cmd_no_autoenv, [])
+    assert result.exit_code == 2
+    assert "Missing option '--port'" in result.output
+    assert "MYAPP_PORT" not in result.output
+
+
 def test_custom_validation(runner):
     def validate_pos_int(ctx, param, value):
         if value < 0:
